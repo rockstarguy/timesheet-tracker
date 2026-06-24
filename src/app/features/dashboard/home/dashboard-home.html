@@ -1,0 +1,22 @@
+<div class="rounded-xl bg-white p-6 shadow-sm">
+  <h1 class="text-xl font-semibold text-slate-900">
+    Welcome, {{ authService.user()?.fullname }}
+  </h1>
+  <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="rounded-lg border border-slate-200 p-4">
+      <dt class="text-xs font-medium uppercase text-slate-500">Account</dt>
+      <dd class="mt-1 text-sm text-slate-900">{{ authService.user()?.account }}</dd>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4">
+      <dt class="text-xs font-medium uppercase text-slate-500">Manager</dt>
+      <dd class="mt-1 text-sm text-slate-900">{{ authService.user()?.managerName }}</dd>
+    </div>
+    <div class="rounded-lg border border-slate-200 p-4">
+      <dt class="text-xs font-medium uppercase text-slate-500">Shift</dt>
+      <dd class="mt-1 text-sm text-slate-900">
+        {{ authService.user()?.shift }} ({{ authService.user()?.startShift }} -
+        {{ authService.user()?.endShift }})
+      </dd>
+    </div>
+  </dl>
+</div>

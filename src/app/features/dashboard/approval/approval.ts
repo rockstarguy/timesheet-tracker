@@ -1,0 +1,14 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+
+@Component({
+  selector: 'app-approval',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="rounded-xl bg-white p-6 shadow-sm">
+      <h1 class="text-xl font-semibold text-slate-900">Approval</h1>
+      <p class="mt-2 text-sm text-slate-500">Pending approvals will appear here.</p>
+    </div>
+  `,
+})
+export class Approval {}
