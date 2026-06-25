@@ -19,11 +19,12 @@ import {
   buildWeekGrid,
   getMonthRange,
   getWeekRange,
+  sumDayDetailHours,
 } from '../../../../core/utils/calendar.util';
 import { addDays } from '../../../../core/utils/date.util';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const POPOVER_WIDTH = 300;
+const POPOVER_WIDTH = 340;
 
 export interface CalendarRangeEvent {
   startDate: string;
@@ -53,7 +54,9 @@ function yearOf(dateString: string): number {
 export class CalendarTable {
   readonly dayEntries = input<(DayOfWeekEntry | DayOfMonthEntry)[]>([]);
   readonly requests = input<EmployeeRequestListItem[]>([]);
-  readonly requestTypeNames = input<Record<string, string>>({});
+  readonly shiftStart = input<string | null | undefined>(null);
+  readonly shiftEnd = input<string | null | undefined>(null);
+  readonly remarksCodeMap = input<Record<string, string>>({});
   readonly loading = input(false);
 
   readonly rangeChange = output<CalendarRangeEvent>();
@@ -90,8 +93,16 @@ export class CalendarTable {
     if (!cell) {
       return [];
     }
-    return buildDayDetailRows(cell.dateString, this.dayEntries(), this.requests(), this.requestTypeNames());
+    return buildDayDetailRows(
+      cell.dateString,
+      this.dayEntries(),
+      this.shiftStart(),
+      this.shiftEnd(),
+      this.remarksCodeMap(),
+    );
   });
+
+  protected readonly activeCellTotal = computed(() => sumDayDetailHours(this.activeCellRows()));
 
   constructor() {
     effect(() => {

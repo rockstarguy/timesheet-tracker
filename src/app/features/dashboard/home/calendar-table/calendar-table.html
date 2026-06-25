@@ -114,8 +114,13 @@
               }
             </div>
 
-            @if (cell.totalRenderedHrs > 0) {
-              <span class="text-xl font-bold leading-none text-emerald-700" title="Total hours rendered">
+            @if (cell.totalRenderedHrs > 0 || (!cell.isRestDay && !cell.isWeekend && !cell.isHoliday)) {
+              <span
+                class="text-xl font-bold leading-none"
+                [class.text-emerald-700]="cell.totalRenderedHrs > 0"
+                [class.text-slate-400]="cell.totalRenderedHrs === 0"
+                title="Total hours rendered"
+              >
                 {{ cell.totalRenderedHrs.toFixed(1) }}
               </span>
             }
@@ -167,9 +172,9 @@
             <table class="w-full text-xs">
               <thead class="text-left uppercase tracking-wide text-slate-400">
                 <tr>
-                  <th class="py-1 pr-2">Entry</th>
-                  <th class="py-1 pr-2">Exit</th>
-                  <th class="py-1 pr-2">Total</th>
+                  <th class="py-1 pr-2">Entry time</th>
+                  <th class="py-1 pr-2">Exit time</th>
+                  <th class="py-1 pr-2">Total Time</th>
                   <th class="py-1">Remarks</th>
                 </tr>
               </thead>
@@ -180,19 +185,22 @@
                     <td class="py-1.5 pr-2 text-slate-700">{{ row.exitTime ?? '—' }}</td>
                     <td class="py-1.5 pr-2 font-medium text-slate-900">{{ row.totalTime }}</td>
                     <td class="py-1.5">
-                      <span
-                        class="rounded-full px-2 py-0.5 text-[10px] font-medium"
-                        [class.bg-brand-100]="row.source === 'attendance'"
-                        [class.text-brand-700]="row.source === 'attendance'"
-                        [class.bg-amber-100]="row.source === 'request'"
-                        [class.text-amber-700]="row.source === 'request'"
-                      >
-                        {{ row.remarks }}
-                      </span>
+                      @if (row.remarks) {
+                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                          {{ row.remarks }}
+                        </span>
+                      }
                     </td>
                   </tr>
                 }
               </tbody>
+              <tfoot>
+                <tr class="border-t border-slate-200">
+                  <td colspan="2" class="py-1.5 pr-2 text-right font-semibold text-slate-700">Total Time Worked</td>
+                  <td class="py-1.5 pr-2 font-semibold text-slate-900">{{ activeCellTotal() }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
             </table>
           } @else {
             <p class="py-4 text-center text-xs text-slate-500">No attendance or request records for this date.</p>

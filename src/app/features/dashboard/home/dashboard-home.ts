@@ -67,10 +67,10 @@ export class DashboardHome {
 
   protected readonly modalLeaveTypes = computed(() => [WFH_REQUEST_TYPE, ...this.leaveTypes()]);
 
-  protected readonly requestTypeNames = computed(() =>
-    this.modalLeaveTypes().reduce<Record<string, string>>((names, type) => {
-      names[type.code] = type.name;
-      return names;
+  protected readonly remarksCodeMap = computed<Record<string, string>>(() =>
+    [WFH_REQUEST_TYPE, ...this.leaveTypes()].reduce<Record<string, string>>((map, type) => {
+      map[type.name.toLowerCase()] = type.code;
+      return map;
     }, {}),
   );
 

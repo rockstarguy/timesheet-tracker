@@ -114,10 +114,9 @@ export function getWeekRange(anchor: Date): { startDate: string; endDate: string
   return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
 }
 
-export const ATTENDANCE_REMARKS = 'Badge Entry/Exit';
+export const DEFAULT_ATTENDANCE_REMARKS = 'Badge - Entry and End Time';
 
 export interface DayDetailRow {
-  source: 'attendance' | 'request';
   entryTime: string | null;
   exitTime: string | null;
   totalTime: string;
@@ -128,65 +127,85 @@ function formatTime(timestamp: string | null | undefined): string | null {
   if (!timestamp) {
     return null;
   }
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) {
+  // Server timestamps carry a UTC offset but the digits already represent wall-clock
+  // time, so the time is read directly from the string instead of converting through
+  // the browser's local timezone (which would shift the displayed hour).
+  const match = timestamp.match(/T(\d{2}):(\d{2})/);
+  if (!match) {
     return null;
   }
+  const hours = Number(match[1]);
+  const minutes = match[2];
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const displayHour = hours % 12 === 0 ? 12 : hours % 12;
+  return `${displayHour}:${minutes} ${period}`;
+}
+
+function formatShiftTime(value: string | null | undefined): string | null {
+  if (!value) {
+    return null;
+  }
+  if (value.includes('T')) {
+    return formatTime(value);
+  }
+  const match = value.match(/^(\d{1,2}):(\d{2})/);
+  if (!match) {
+    return null;
+  }
+  const date = new Date();
+  date.setHours(Number(match[1]), Number(match[2]), 0, 0);
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-function hoursBetween(start: string | null | undefined, end: string | null | undefined): number {
-  if (!start || !end) {
-    return 0;
-  }
-  const startDate = new Date(start);
-  const endDate = new Date(end);
-  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
-    return 0;
-  }
-  return Math.max(0, (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60));
+function formatHours(value: number): string {
+  return Number(value.toFixed(2)).toString();
 }
 
 export function buildDayDetailRows(
   dateString: string,
   dayEntries: (DayOfWeekEntry | DayOfMonthEntry)[],
-  requests: EmployeeRequestListItem[],
-  requestTypeNames: Record<string, string>,
+  shiftStart: string | null | undefined,
+  shiftEnd: string | null | undefined,
+  remarksCodeMap: Record<string, string> = {},
 ): DayDetailRow[] {
-  const rows: DayDetailRow[] = [];
   const entry = dayEntries.find((day) => day.dateString === dateString);
 
-  if (entry && 'attendanceList' in entry && entry.attendanceList.length > 0) {
-    for (const attendance of entry.attendanceList) {
-      rows.push({
-        source: 'attendance',
-        entryTime: formatTime(attendance.entryTimestamp),
-        exitTime: formatTime(attendance.exitTimestamp),
-        totalTime: hoursBetween(attendance.entryTimestamp, attendance.exitTimestamp).toFixed(1),
-        remarks: ATTENDANCE_REMARKS,
-      });
+  const resolveRemarks = (remarks: string): string => {
+    const trimmed = remarks?.trim() ?? '';
+    if (trimmed === '') {
+      return DEFAULT_ATTENDANCE_REMARKS;
     }
-  } else if (entry && entry.totalRenderedHrs > 0) {
-    rows.push({
-      source: 'attendance',
-      entryTime: null,
-      exitTime: null,
-      totalTime: entry.totalRenderedHrs.toFixed(1),
-      remarks: ATTENDANCE_REMARKS,
+    return remarksCodeMap[trimmed.toLowerCase()] ?? trimmed;
+  };
+
+  if (entry && 'attendanceList' in entry && entry.attendanceList.length > 0) {
+    return entry.attendanceList.map((attendance) => {
+      const hasPunchTimes = !!attendance.entryTimestamp || !!attendance.exitTimestamp;
+
+      return {
+        entryTime: hasPunchTimes ? formatTime(attendance.entryTimestamp) : formatShiftTime(shiftStart),
+        exitTime: hasPunchTimes ? formatTime(attendance.exitTimestamp) : formatShiftTime(shiftEnd),
+        totalTime: formatHours(attendance.timeWorked),
+        remarks: resolveRemarks(attendance.remarks),
+      };
     });
   }
 
-  for (const request of requests) {
-    if (request.startDate <= dateString && dateString <= request.endDate) {
-      rows.push({
-        source: 'request',
-        entryTime: request.startTime ?? null,
-        exitTime: request.endTime ?? null,
-        totalTime: request.duration.toFixed(1),
-        remarks: requestTypeNames[request.requestType] ?? request.requestType,
-      });
-    }
+  if (entry && entry.totalRenderedHrs > 0) {
+    return [
+      {
+        entryTime: formatShiftTime(shiftStart),
+        exitTime: formatShiftTime(shiftEnd),
+        totalTime: formatHours(entry.totalRenderedHrs),
+        remarks: DEFAULT_ATTENDANCE_REMARKS,
+      },
+    ];
   }
 
-  return rows;
+  return [];
+}
+
+export function sumDayDetailHours(rows: DayDetailRow[]): string {
+  const total = rows.reduce((sum, row) => sum + Number.parseFloat(row.totalTime || '0'), 0);
+  return formatHours(total);
 }

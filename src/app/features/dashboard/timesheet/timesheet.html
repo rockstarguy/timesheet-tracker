@@ -1,0 +1,109 @@
+<div class="space-y-4">
+  <div>
+    <h1 class="text-xl font-semibold text-slate-900">Request Timesheet</h1>
+    <p class="text-sm text-slate-500">Your submitted leave and WFH requests.</p>
+  </div>
+
+  <div class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div>
+      <label class="block text-xs font-medium text-slate-500">Start Date</label>
+      <input
+        type="date"
+        [value]="startDate()"
+        (change)="onStartDateChange($event)"
+        class="mt-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+      />
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500">End Date</label>
+      <input
+        type="date"
+        [value]="endDate()"
+        (change)="onEndDateChange($event)"
+        class="mt-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+      />
+    </div>
+    <button
+      type="button"
+      (click)="applyFilter()"
+      class="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700"
+    >
+      Apply Filter
+    </button>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-600" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    @if (loading()) {
+      <div class="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/60 backdrop-blur-sm">
+        <svg class="h-4 w-4 animate-spin text-brand-600" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <span class="text-sm font-medium text-slate-500">Loading…</span>
+      </div>
+    }
+
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-2.5 text-left">Type</th>
+          <th class="px-4 py-2.5 text-left">Start Date</th>
+          <th class="px-4 py-2.5 text-left">End Date</th>
+          <th class="px-4 py-2.5 text-left">Duration</th>
+          <th class="px-4 py-2.5 text-left">Status</th>
+          <th class="px-4 py-2.5 text-left">Remarks</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (request of pagedRequests(); track request.employeeRequestId) {
+          <tr>
+            <td class="px-4 py-2.5 text-slate-700">{{ requestTypeLabel(request.requestType) }}</td>
+            <td class="px-4 py-2.5 text-slate-700">{{ request.startDate }}</td>
+            <td class="px-4 py-2.5 text-slate-700">{{ request.endDate }}</td>
+            <td class="px-4 py-2.5 text-slate-700">{{ request.duration }}</td>
+            <td class="px-4 py-2.5">
+              <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="statusClass(request.approvalStatus)">
+                {{ request.approvalStatus ?? 'N/A' }}
+              </span>
+            </td>
+            <td class="px-4 py-2.5 text-slate-500">{{ request.remarks }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">
+              No requests found for this date range.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (requests().length > 0) {
+    <div class="flex items-center justify-between text-sm text-slate-500">
+      <span>Page {{ page() }} of {{ totalPages() }} &middot; {{ requests().length }} total</span>
+      <div class="flex gap-2">
+        <button
+          type="button"
+          (click)="goToPage(page() - 1)"
+          [disabled]="page() === 1"
+          class="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          (click)="goToPage(page() + 1)"
+          [disabled]="page() === totalPages()"
+          class="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  }
+</div>

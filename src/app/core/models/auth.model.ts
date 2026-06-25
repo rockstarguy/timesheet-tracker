@@ -21,3 +21,12 @@ export interface LoginResponse {
 }
 
 export type AuthenticatedUser = Omit<LoginResponse, 'token' | 'errorMsg'>;
+
+export interface ChangePasswordRequest {
+  oldPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResponse {
+  errorMsg: string | null;
+}

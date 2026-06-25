@@ -90,7 +90,9 @@
   <app-calendar-table
     [dayEntries]="dayEntries()"
     [requests]="myRequests()"
-    [requestTypeNames]="requestTypeNames()"
+    [shiftStart]="user()?.startShift"
+    [shiftEnd]="user()?.endShift"
+    [remarksCodeMap]="remarksCodeMap()"
     [loading]="loading()"
     (rangeChange)="onRangeChange($event)"
   />

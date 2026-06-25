@@ -8,6 +8,8 @@ export interface DayStatus {
 export interface AttendanceEntry {
   entryTimestamp?: string | null;
   exitTimestamp?: string | null;
+  timeWorked: number;
+  remarks: string;
 }
 
 export interface DayOfWeekEntry {
