@@ -1,51 +1,49 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ViewEncapsulation,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CalendarOptions, EventInput } from '@fullcalendar/core';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import interactionPlugin from '@fullcalendar/interaction';
-import { FullCalendarModule } from '@fullcalendar/angular';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmployeeRequestListItem } from '../../../core/models/employee-request.model';
 import { LeaveBalance, LeaveType, WFH_REQUEST_TYPE } from '../../../core/models/leave.model';
 import { DayOfMonthEntry, DayOfWeekEntry, TimesheetMode } from '../../../core/models/timesheet.model';
-import { addDays, toIsoDate } from '../../../core/utils/date.util';
 import { EmployeeRequestService } from '../../../core/services/employee-request.service';
 import { LeaveService } from '../../../core/services/leave.service';
 import { TimesheetService } from '../../../core/services/timesheet.service';
+import { CalendarRangeEvent, CalendarTable } from './calendar-table/calendar-table';
 import { RequestModal } from './request-modal/request-modal';
 
-const STATUS_COLORS: Record<string, string> = {
-  RD: 'bg-slate-100 text-slate-600',
-  LH: 'bg-violet-100 text-violet-700',
-  SH: 'bg-violet-100 text-violet-700',
-};
+interface StatAccent {
+  bar: string;
+  iconBg: string;
+  iconText: string;
+}
 
-const APPROVAL_COLORS: Record<string, string> = {
-  WAITING_FOR_APPROVAL: 'bg-amber-100 text-amber-700',
-  WAITING_FOR_APPROVAL_HR: 'bg-amber-100 text-amber-700',
-  APPROVED: 'bg-emerald-100 text-emerald-700',
-  DECLINED: 'bg-rose-100 text-rose-700',
-  CLOSED: 'bg-slate-100 text-slate-600',
-  CANCELLED: 'bg-slate-100 text-slate-500',
+const STAT_ACCENTS: StatAccent[] = [
+  { bar: 'bg-brand-500', iconBg: 'bg-brand-100', iconText: 'text-brand-700' },
+  { bar: 'bg-emerald-500', iconBg: 'bg-emerald-100', iconText: 'text-emerald-700' },
+  { bar: 'bg-amber-500', iconBg: 'bg-amber-100', iconText: 'text-amber-700' },
+  { bar: 'bg-violet-500', iconBg: 'bg-violet-100', iconText: 'text-violet-700' },
+  { bar: 'bg-rose-500', iconBg: 'bg-rose-100', iconText: 'text-rose-700' },
+];
+
+type LeaveIcon = 'beach' | 'medical' | 'heart' | 'baby' | 'home' | 'calendar';
+
+const LEAVE_ICON_MAP: Record<string, LeaveIcon> = {
+  VL: 'beach',
+  VL2: 'beach',
+  SL: 'medical',
+  SL2: 'medical',
+  BL: 'heart',
+  PL: 'baby',
+  PL2: 'baby',
+  WFH: 'home',
 };
 
 @Component({
   selector: 'app-dashboard-home',
   standalone: true,
-  imports: [FullCalendarModule, RequestModal],
+  imports: [CalendarTable, RequestModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
   templateUrl: './dashboard-home.html',
-  styleUrl: './dashboard-home.css',
 })
 export class DashboardHome {
   private readonly authService = inject(AuthService);
@@ -58,70 +56,31 @@ export class DashboardHome {
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly isModalOpen = signal(false);
+  protected readonly statAccents = STAT_ACCENTS;
 
   protected readonly leaveTypes = signal<LeaveType[]>([]);
   protected readonly leaveBalances = signal<LeaveBalance[]>([]);
 
-  private readonly dayEntries = signal<(DayOfWeekEntry | DayOfMonthEntry)[]>([]);
-  private readonly myRequests = signal<EmployeeRequestListItem[]>([]);
+  protected readonly dayEntries = signal<(DayOfWeekEntry | DayOfMonthEntry)[]>([]);
+  protected readonly myRequests = signal<EmployeeRequestListItem[]>([]);
   private currentRange: { startDate: string; endDate: string; mode: TimesheetMode } | null = null;
 
-  protected readonly calendarOptions = computed<CalendarOptions>(() => ({
-    plugins: [dayGridPlugin, interactionPlugin],
-    initialView: 'dayGridMonth',
-    headerToolbar: {
-      left: 'prev,next today',
-      center: 'title',
-      right: 'dayGridMonth,dayGridWeek',
-    },
-    height: 'auto',
-    firstDay: 1,
-    events: this.calendarEvents(),
-    eventContent: (arg) => ({ html: arg.event.title }),
-    datesSet: (arg) => {
-      const mode: TimesheetMode = arg.view.type === 'dayGridWeek' ? 'WEEKLY' : 'MONTHLY';
-      const startDate = toIsoDate(arg.start);
-      const endDate = toIsoDate(addDays(arg.end, -1));
-      this.loadCalendarData(startDate, endDate, mode);
-    },
-  }));
-
-  private readonly calendarEvents = computed<EventInput[]>(() => {
-    const events: EventInput[] = [];
-
-    for (const day of this.dayEntries()) {
-      for (const status of day.statusList) {
-        events.push({
-          start: day.dateString,
-          allDay: true,
-          title: `<span class="inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_COLORS[status.statusType] ?? 'bg-slate-100 text-slate-600'}">${status.statusDesc}</span>`,
-        });
-      }
-
-      if (day.totalRenderedHrs > 0) {
-        events.push({
-          start: day.dateString,
-          allDay: true,
-          title: `<span class="inline-block rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">${day.totalRenderedHrs}h worked</span>`,
-        });
-      }
-    }
-
-    for (const request of this.myRequests()) {
-      const colorClass =
-        APPROVAL_COLORS[request.approvalStatus ?? ''] ?? 'bg-slate-100 text-slate-600';
-      events.push({
-        start: request.startDate,
-        end: toIsoDate(addDays(new Date(request.endDate), 1)),
-        allDay: true,
-        title: `<span class="inline-block rounded-full px-2 py-0.5 text-xs font-medium ${colorClass}">${request.requestType}</span>`,
-      });
-    }
-
-    return events;
-  });
-
   protected readonly modalLeaveTypes = computed(() => [WFH_REQUEST_TYPE, ...this.leaveTypes()]);
+
+  protected readonly requestTypeNames = computed(() =>
+    this.modalLeaveTypes().reduce<Record<string, string>>((names, type) => {
+      names[type.code] = type.name;
+      return names;
+    }, {}),
+  );
+
+  protected accentFor(index: number): StatAccent {
+    return this.statAccents[index % this.statAccents.length];
+  }
+
+  protected leaveIcon(code: string): LeaveIcon {
+    return LEAVE_ICON_MAP[code] ?? 'calendar';
+  }
 
   constructor() {
     this.leaveService
@@ -133,6 +92,10 @@ export class DashboardHome {
       .getLeaveBalance()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (balances) => this.leaveBalances.set(balances) });
+  }
+
+  onRangeChange(range: CalendarRangeEvent): void {
+    this.loadCalendarData(range.startDate, range.endDate, range.mode);
   }
 
   private loadCalendarData(startDate: string, endDate: string, mode: TimesheetMode): void {

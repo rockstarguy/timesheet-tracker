@@ -1,0 +1,204 @@
+<div class="rounded-xl border border-slate-200 bg-white shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="goPrevious()"
+        aria-label="Previous"
+        class="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        (click)="goToday()"
+        class="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+      >
+        Today
+      </button>
+      <button
+        type="button"
+        (click)="goNext()"
+        aria-label="Next"
+        class="flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50"
+      >
+        ›
+      </button>
+      <h2 class="ml-2 text-base font-semibold text-slate-900">{{ periodLabel() }}</h2>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="hidden items-center gap-3 text-xs text-slate-500 sm:flex">
+        <span class="inline-flex items-center gap-1">
+          <span class="h-2.5 w-2.5 rounded-full bg-brand-600"></span> Today
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span> Holiday
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="h-2.5 w-2.5 rounded-full bg-slate-500"></span> Rest day
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <span class="h-2.5 w-2.5 rounded-full bg-brand-300"></span> Has activity
+        </span>
+      </div>
+      <div class="flex rounded-md border border-slate-200 p-0.5">
+        <button
+          type="button"
+          (click)="setMode('WEEKLY')"
+          class="rounded px-3 py-1 text-xs font-medium"
+          [class.bg-brand-600]="mode() === 'WEEKLY'"
+          [class.text-white]="mode() === 'WEEKLY'"
+          [class.text-slate-600]="mode() !== 'WEEKLY'"
+        >
+          Week
+        </button>
+        <button
+          type="button"
+          (click)="setMode('MONTHLY')"
+          class="rounded px-3 py-1 text-xs font-medium"
+          [class.bg-brand-600]="mode() === 'MONTHLY'"
+          [class.text-white]="mode() === 'MONTHLY'"
+          [class.text-slate-600]="mode() !== 'MONTHLY'"
+        >
+          Month
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="relative" #calendarBody>
+    @if (loading()) {
+      <div class="absolute inset-0 z-10 flex items-center justify-center gap-2 bg-white/60 backdrop-blur-sm">
+        <svg class="h-4 w-4 animate-spin text-brand-600" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+        <span class="text-sm font-medium text-slate-500">Loading…</span>
+      </div>
+    }
+
+    <div class="grid grid-cols-7 border-b border-slate-100 text-center text-xs font-bold uppercase tracking-wide text-slate-500">
+      @for (label of weekdayLabels; track label; let i = $index) {
+        <div class="py-2" [class.text-rose-500]="i === 0 || i === 6">{{ label }}</div>
+      }
+    </div>
+
+    @for (week of weeks(); track $index) {
+      <div class="grid grid-cols-7">
+        @for (cell of week; track cell.dateString) {
+          <button
+            type="button"
+            (dblclick)="onCellDoubleClick(cell, $event)"
+            title="Double-click for day details"
+            class="flex min-h-[92px] flex-col items-start gap-1 border-b border-r border-slate-100 p-2 text-left transition-colors last:border-r-0"
+            [class]="cellClasses(cell)"
+          >
+            <div class="flex w-full items-center justify-between">
+              <span
+                class="flex h-6 w-6 items-center justify-center rounded-full text-sm font-medium"
+                [class.bg-brand-600]="cell.isToday"
+                [class.text-white]="cell.isToday"
+                [class.text-rose-600]="cell.isHoliday && !cell.isToday"
+                [class.text-slate-700]="!cell.isHoliday && !cell.isToday"
+              >
+                {{ cell.date.getDate() }}
+              </span>
+              @if (cell.totalCount > 0) {
+                <span
+                  class="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-100 px-1 text-[11px] font-semibold text-brand-700"
+                  title="Attendance + request entries"
+                >
+                  {{ cell.totalCount }}
+                </span>
+              }
+            </div>
+
+            @if (cell.totalRenderedHrs > 0) {
+              <span class="text-xl font-bold leading-none text-emerald-700" title="Total hours rendered">
+                {{ cell.totalRenderedHrs.toFixed(1) }}
+              </span>
+            }
+
+            <div class="flex flex-wrap gap-1">
+              @if (cell.isHoliday) {
+                <span class="rounded-full bg-rose-300 px-1.5 py-0.5 text-[10px] font-medium text-rose-900">Holiday</span>
+              }
+              @if (cell.isRestDay) {
+                <span class="rounded-full bg-slate-400 px-1.5 py-0.5 text-[10px] font-medium text-white">Rest day</span>
+              }
+              @if (cell.requestCount > 0) {
+                <span class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                  {{ cell.requestCount }} req
+                </span>
+              }
+            </div>
+          </button>
+        }
+      </div>
+    }
+
+    @if (activeCell(); as cell) {
+      <div class="fixed inset-0 z-20" (click)="closePopover()"></div>
+      <div class="popover-pop absolute z-30 rounded-xl border border-slate-200 bg-white shadow-xl" [style]="popoverStyle()">
+        <div class="absolute -top-1.5 left-5 h-3 w-3 rotate-45 border-l border-t border-slate-200 bg-white"></div>
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+          <p class="text-sm font-semibold text-slate-900">
+            {{
+              cell.date.toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })
+            }}
+          </p>
+          <button
+            type="button"
+            (click)="closePopover()"
+            class="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="max-h-64 overflow-y-auto px-4 py-3">
+          @if (activeCellRows().length > 0) {
+            <table class="w-full text-xs">
+              <thead class="text-left uppercase tracking-wide text-slate-400">
+                <tr>
+                  <th class="py-1 pr-2">Entry</th>
+                  <th class="py-1 pr-2">Exit</th>
+                  <th class="py-1 pr-2">Total</th>
+                  <th class="py-1">Remarks</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (row of activeCellRows(); track $index) {
+                  <tr>
+                    <td class="py-1.5 pr-2 text-slate-700">{{ row.entryTime ?? '—' }}</td>
+                    <td class="py-1.5 pr-2 text-slate-700">{{ row.exitTime ?? '—' }}</td>
+                    <td class="py-1.5 pr-2 font-medium text-slate-900">{{ row.totalTime }}</td>
+                    <td class="py-1.5">
+                      <span
+                        class="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                        [class.bg-brand-100]="row.source === 'attendance'"
+                        [class.text-brand-700]="row.source === 'attendance'"
+                        [class.bg-amber-100]="row.source === 'request'"
+                        [class.text-amber-700]="row.source === 'request'"
+                      >
+                        {{ row.remarks }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="py-4 text-center text-xs text-slate-500">No attendance or request records for this date.</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

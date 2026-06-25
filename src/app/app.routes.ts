@@ -36,6 +36,22 @@ export const routes: Routes = [
             (m) => m.LeaveCredits,
           ),
       },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/dashboard/settings/settings').then((m) => m.Settings),
+      },
+      {
+        path: 'change-password',
+        loadComponent: () =>
+          import('./features/dashboard/change-password/change-password').then(
+            (m) => m.ChangePassword,
+          ),
+      },
+      {
+        path: 'faq',
+        loadComponent: () => import('./features/dashboard/faq/faq').then((m) => m.Faq),
+      },
     ],
   },
   { path: '**', redirectTo: 'login' },

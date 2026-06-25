@@ -17,6 +17,7 @@ export class Login {
 
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly currentYear = new Date().getFullYear();
 
   readonly form = this.fb.nonNullable.group({
     username: ['', Validators.required],
