@@ -62,7 +62,7 @@ export class CalendarTable {
   readonly rangeChange = output<CalendarRangeEvent>();
 
   protected readonly weekdayLabels = WEEKDAY_LABELS;
-  protected readonly mode = signal<TimesheetMode>('MONTHLY');
+  protected readonly mode = signal<TimesheetMode>('WEEKLY');
   protected readonly anchorDate = signal(new Date());
 
   protected readonly calendarBody = viewChild<ElementRef<HTMLElement>>('calendarBody');

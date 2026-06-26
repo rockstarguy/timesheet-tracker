@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthenticatedUser, LoginRequest, LoginResponse } from '../models/auth.model';
+import { AuthenticatedUser, LoginRequest, LoginResponse, Role } from '../models/auth.model';
 
 const TOKEN_KEY = 'xbin_token';
 const USER_KEY = 'xbin_user';
@@ -17,6 +17,7 @@ export class AuthService {
   readonly token = this.tokenSignal.asReadonly();
   readonly user = this.userSignal.asReadonly();
   readonly isAuthenticated = computed(() => !!this.tokenSignal());
+  readonly role = computed<Role | null>(() => normalizeRole(this.userSignal()?.role));
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
     return this.http
@@ -47,4 +48,11 @@ export class AuthService {
     const raw = localStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as AuthenticatedUser) : null;
   }
+}
+
+const KNOWN_ROLES: Role[] = ['USER', 'MANAGER', 'ADMIN', 'HR'];
+
+function normalizeRole(role: string | undefined): Role | null {
+  const upper = role?.toUpperCase();
+  return KNOWN_ROLES.find((known) => known === upper) ?? null;
 }

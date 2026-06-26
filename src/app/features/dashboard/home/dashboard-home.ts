@@ -3,40 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmployeeRequestListItem } from '../../../core/models/employee-request.model';
-import { LeaveBalance, LeaveType, WFH_REQUEST_TYPE } from '../../../core/models/leave.model';
+import { LeaveType, WFH_REQUEST_TYPE } from '../../../core/models/leave.model';
 import { DayOfMonthEntry, DayOfWeekEntry, TimesheetMode } from '../../../core/models/timesheet.model';
 import { EmployeeRequestService } from '../../../core/services/employee-request.service';
 import { LeaveService } from '../../../core/services/leave.service';
 import { TimesheetService } from '../../../core/services/timesheet.service';
 import { CalendarRangeEvent, CalendarTable } from './calendar-table/calendar-table';
 import { RequestModal } from './request-modal/request-modal';
-
-interface StatAccent {
-  bar: string;
-  iconBg: string;
-  iconText: string;
-}
-
-const STAT_ACCENTS: StatAccent[] = [
-  { bar: 'bg-brand-500', iconBg: 'bg-brand-100', iconText: 'text-brand-700' },
-  { bar: 'bg-emerald-500', iconBg: 'bg-emerald-100', iconText: 'text-emerald-700' },
-  { bar: 'bg-amber-500', iconBg: 'bg-amber-100', iconText: 'text-amber-700' },
-  { bar: 'bg-violet-500', iconBg: 'bg-violet-100', iconText: 'text-violet-700' },
-  { bar: 'bg-rose-500', iconBg: 'bg-rose-100', iconText: 'text-rose-700' },
-];
-
-type LeaveIcon = 'beach' | 'medical' | 'heart' | 'baby' | 'home' | 'calendar';
-
-const LEAVE_ICON_MAP: Record<string, LeaveIcon> = {
-  VL: 'beach',
-  VL2: 'beach',
-  SL: 'medical',
-  SL2: 'medical',
-  BL: 'heart',
-  PL: 'baby',
-  PL2: 'baby',
-  WFH: 'home',
-};
 
 @Component({
   selector: 'app-dashboard-home',
@@ -56,10 +29,8 @@ export class DashboardHome {
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly isModalOpen = signal(false);
-  protected readonly statAccents = STAT_ACCENTS;
 
   protected readonly leaveTypes = signal<LeaveType[]>([]);
-  protected readonly leaveBalances = signal<LeaveBalance[]>([]);
 
   protected readonly dayEntries = signal<(DayOfWeekEntry | DayOfMonthEntry)[]>([]);
   protected readonly myRequests = signal<EmployeeRequestListItem[]>([]);
@@ -74,24 +45,11 @@ export class DashboardHome {
     }, {}),
   );
 
-  protected accentFor(index: number): StatAccent {
-    return this.statAccents[index % this.statAccents.length];
-  }
-
-  protected leaveIcon(code: string): LeaveIcon {
-    return LEAVE_ICON_MAP[code] ?? 'calendar';
-  }
-
   constructor() {
     this.leaveService
       .getLeaveTypes(this.user()?.gender ?? '', this.user()?.bond ?? '')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (types) => this.leaveTypes.set(types) });
-
-    this.leaveService
-      .getLeaveBalance()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (balances) => this.leaveBalances.set(balances) });
   }
 
   onRangeChange(range: CalendarRangeEvent): void {
@@ -140,10 +98,6 @@ export class DashboardHome {
 
   onRequestSubmitted(): void {
     this.isModalOpen.set(false);
-    this.leaveService
-      .getLeaveBalance()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (balances) => this.leaveBalances.set(balances) });
 
     if (this.currentRange) {
       const { startDate, endDate, mode } = this.currentRange;

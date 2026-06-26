@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { defaultRouteForRole } from '../../core/auth/role-access';
 
 @Component({
   selector: 'app-login',
@@ -35,7 +36,7 @@ export class Login {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigateByUrl('/dashboard');
+        this.router.navigateByUrl(defaultRouteForRole(this.authService.role()));
       },
       error: (err) => {
         this.loading.set(false);

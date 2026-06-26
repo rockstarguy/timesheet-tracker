@@ -1,3 +1,5 @@
+export type Role = 'USER' | 'MANAGER' | 'ADMIN' | 'HR';
+
 export interface LoginRequest {
   username: string;
   password: string;
