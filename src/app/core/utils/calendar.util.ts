@@ -114,7 +114,7 @@ export function getWeekRange(anchor: Date): { startDate: string; endDate: string
   return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
 }
 
-export const DEFAULT_ATTENDANCE_REMARKS = 'Badge - Entry and End Time';
+export const DEFAULT_ATTENDANCE_REMARKS = 'Badge entry & exit records';
 
 export interface DayDetailRow {
   entryTime: string | null;

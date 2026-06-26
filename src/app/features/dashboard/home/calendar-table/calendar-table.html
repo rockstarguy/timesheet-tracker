@@ -116,7 +116,7 @@
 
             @if (cell.totalRenderedHrs > 0 || (!cell.isRestDay && !cell.isWeekend && !cell.isHoliday)) {
               <span
-                class="text-xl font-bold leading-none"
+                class="text-l font-bold leading-none"
                 [class.text-emerald-700]="cell.totalRenderedHrs > 0"
                 [class.text-slate-400]="cell.totalRenderedHrs === 0"
                 title="Total hours rendered"
